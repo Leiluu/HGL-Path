@@ -17,6 +17,8 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 
 from flask import Flask, jsonify, request, send_from_directory  # noqa: E402
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # webapp/ for audit.py
+
 from hglpath.calibrate import LogisticCalibrator  # noqa: E402
 from hglpath.data import load_webqsp  # noqa: E402
 from hglpath.llm import LLMClient  # noqa: E402
@@ -24,6 +26,8 @@ from hglpath.pipeline import apply_calibration, run_search, score_answers  # noq
 from hglpath.prior import compute_relation_prior  # noqa: E402
 from hglpath.retrieval import ContrastiveRetrieval  # noqa: E402
 from hglpath.search import GraphStats  # noqa: E402
+
+from audit import build_error_archive, build_evidence_graph, run_counterfactual  # noqa: E402
 
 CFG = {"max_hops": 2, "astar_budget": 600, "mcts_sims": 300, "top_k": 20,
        "pool_size": 40, "ga_pop": 24, "ga_gens": 12, "seed": 0}
@@ -46,12 +50,25 @@ def init_state() -> None:
     by_id = {e.qid: e for e in test}
     demo_ids = [q for q in splits["test"] if q in by_id]
     STATE.update(test_by_id=by_id, demo_ids=demo_ids, client=client, retrieval=retrieval, calibrator=calibrator)
+
+    archive = build_error_archive(os.path.join(ROOT, "results", "predictions.json"))
+    STATE["archive"] = archive
+    case_by_qid = {c["qid"]: c for c in archive["cases"]}
+
     # pick a few friendly demo questions with cached LLM guidance and non-trivial answers
     friendly = []
     for qid in demo_ids:
         ex = by_id[qid]
         if qid in client.cache and ex.answers and len(ex.question) < 70:
-            friendly.append({"qid": qid, "question": ex.question, "answer": ex.answers[0]})
+            case = case_by_qid.get(qid, {})
+            friendly.append({
+                "qid": qid,
+                "question": ex.question,
+                "answer": ex.answers[0],
+                "category": case.get("category", ""),
+                "category_label": case.get("category_label", ""),
+                "conf": case.get("conf"),
+            })
         if len(friendly) >= 24:
             break
     STATE["demo"] = friendly
@@ -83,7 +100,40 @@ def reason():
     paths, cost = run_search(ex, prior, stats, guidance, "hybrid_ga", CFG)
     cands = score_answers(ex, paths, prior, stats, guidance, retrieval=STATE["retrieval"], top_n=12)
     cands = apply_calibration(cands, STATE["calibrator"])
+
+    def _norm(d):
+        mx = max(d.values()) if d else 0.0
+        if mx <= 1e-9:
+            return {k: 0.0 for k in d}
+        return {k: v / mx for k, v in d.items()}
+
+    lex_n = _norm(prior.lexical)
+    llm_n = _norm(prior.llm)
     top_relations = sorted(prior.prob, key=lambda r: -prior.prob[r])[:8]
+    prior_table = []
+    for r in sorted(prior.prob, key=lambda r: -prior.prob[r])[:8]:
+        lx, lm = lex_n.get(r, 0.0), llm_n.get(r, 0.0)
+        diff = abs(lx - lm)
+        prior_table.append({
+            "relation": r,
+            "short": ".".join(r.split(".")[-2:]),
+            "prob": round(float(prior.prob[r]), 3),
+            "lex": round(float(lx), 3),
+            "llm": round(float(lm), 3),
+            "flag": "分歧" if diff >= 0.6 else ("一致" if diff <= 0.25 else "部分一致"),
+        })
+
+    shown = cands[:8]
+    candidates = []
+    for i, c in enumerate(shown):
+        item = c.to_dict(top_paths=3)
+        item["counterfactual"] = run_counterfactual(
+            ex, prior, stats, guidance, STATE["retrieval"], STATE["calibrator"], paths, shown, i
+        )
+        candidates.append(item)
+
+    graph = build_evidence_graph(ex, prior, shown, 0)
+
     payload = {
         "qid": qid,
         "question": ex.question,
@@ -97,10 +147,17 @@ def reason():
             "ga_decode_calls": cost.get("ga_decode_calls", 0),
         },
         "top_relations": [{"relation": r, "prior": round(prior.prob[r], 3)} for r in top_relations],
-        "candidates": [c.to_dict(top_paths=3) for c in cands[:8]],
+        "prior_table": prior_table,
+        "candidates": candidates,
+        "graph": graph,
         "abstain_threshold": 0.5,
     }
     return jsonify(payload)
+
+
+@app.route("/api/errors")
+def errors():
+    return jsonify(STATE["archive"])
 
 
 @app.route("/api/health")

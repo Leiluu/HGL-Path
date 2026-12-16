@@ -22,6 +22,14 @@ HGL-Path 是《人工智能》期末课程论文的配套系统实现。它在 W
 
 关键设计：**校准只附加置信度，不改变原始排序**（`apply_calibration` 不重排候选），避免 40 题小样本重排带来的排序退化。
 
+## 证据审计层（webapp/audit.py）
+
+在冻结的实验链路之上，演示界面增加了一层只读的“证据审计台”，不改变 `results/` 中的任何数字：
+
+- **证据子图**：取前 5 个候选各前 2 条支撑路径，按距主题实体的跳数分层布局（0 跳 → 2 跳），边标注关系先验，可切换融合 / 词法 / LLM 三种先验视图，并补充至多 8 条同题上下文边（虚线）。
+- **反事实探针**：从路径池中移除当前候选的首要支撑路径，或只保留 1 跳路径，重新跑打分与校准，比较置信度、排名与首位答案的变化，按最大跌幅给出高（≥0.30）/ 中（≥0.08）/ 低脆弱度与文字判读。
+- **错例档案**：把 150 题 `full` 配置的预测按“采信 / 拒答”与“正确 / 错误”交叉分成四类——采信·命中 42、采信·误答 36（排序错误 29、候选池未召回 7）、拒答·漏答 11、拒答·避错 61，点击任一行可跳回该题的单题审计。
+
 ## 目录结构
 
 ```
@@ -43,12 +51,13 @@ HGL-Path/
 │   ├── run_ablation_extra.py  补齐 full_noga / full_lex 消融
 │   └── make_figures.py    生成论文图 1–4
 ├── webapp/
-│   ├── server.py          Flask 后端（/api/questions、/api/reason、/api/health）
-│   └── static/index.html  单页交互演示（候选答案表、支撑路径链、先验 Top-6、特征条）
+│   ├── server.py          Flask 后端（/api/questions、/api/reason、/api/errors、/api/health）
+│   ├── audit.py           证据审计层：证据子图、反事实探针、错例档案（只读，不改动结果）
+│   └── static/index.html  单页前端“证据审计台”：判决与置信度仪、分层证据子图、候选表、证据账簿、反事实探针、先验三视图、错例档案
 ├── cache/                 splits.json 与 190 条 LLM 引导缓存（随仓库提供，可离线复现）
 ├── data/                  运行 scripts/download_data.py 后生成（不随仓库提供）
 ├── results/               主结果、消融、预测记录、校准器参数、论文图
-└── demo/                  演示视频 demo.mp4（47 秒，1440×900，含步骤字幕）
+└── demo/                  演示视频 demo.mp4（51 秒，1440×900，含步骤字幕）
 ```
 
 ## 环境
@@ -74,9 +83,9 @@ python scripts/run_experiments.py
 python scripts/run_ablation_extra.py
 python scripts/make_figures.py
 
-# 4) 启动交互演示
+# 4) 启动证据审计台
 python webapp/server.py --port 8000
-# 浏览器打开 http://127.0.0.1:8000 ，或直接 POST /api/reason {"qid": "WebQTest-154"}
+# 浏览器打开 http://127.0.0.1:8000 ，或直接 POST /api/reason {"qid": "WebQTest-154"} / GET /api/errors
 ```
 
 ## 主要结果（WebQSP 150 题测试子集）
@@ -98,9 +107,10 @@ python webapp/server.py --port 8000
 
 ## 演示
 
-- 运行 `python webapp/server.py --port 8000`，访问 `http://127.0.0.1:8000`。
-- 页面内置 24 道示例题（默认含 `WebQTest-154`：*what instruments did louis armstrong play* → `cornet`，校准置信度 60.9%）。
-- 演示视频见 `demo/demo.mp4`（47 秒，内嵌中文步骤字幕）：依次展示默认题 `WebQTest-154`（命中，置信度 60.9%，切换候选查看各自的支撑路径）、`WebQTest-801`（埃及政体，87.1%）、`WebQTest-655`（邮编题，置信度 3.9% 触发拒答）、`WebQTest-666`（置信度 78.4% 但答案错误，用于说明可解释不等于可靠），最后回到首题并滚动到 Top-1 特征面板。
+- 运行 `python webapp/server.py --port 8000`，访问 `http://127.0.0.1:8000`。界面分为“单题审计”和“错例档案”两个页签。
+- 单题审计页的内置示例题默认选中 `WebQTest-154`（*what instruments did louis armstrong play* → `cornet`，校准置信度 60.9%），页面依次给出：判决印章与带 τ=0.50 刻度的置信度仪、分层证据子图（支持融合 / 词法 / LLM 三视图与节点点击切换）、候选答案表、所选候选的证据账簿与反事实探针、右栏的语义引导 / 先验对照 / 搜索轨迹 / 九维特征。
+- 错例档案页列出 150 题按四类归档的全部结果（108 条错例），可按类别筛选，点击任一行回到该题的单题审计。
+- 演示视频见 `demo/demo.mp4`（51 秒，内嵌中文步骤字幕）：`WebQTest-154`（采信·命中，60.9%，切换三种先验视图）→ 点击候选 `trumpet` 查看其账簿与反事实探针（移除首要路径后 0.674 → 0.364）→ 候选 #3 `brass instrument` 在 1 跳截断后消失 → `WebQTest-655`（置信度 3.9%，拒答·避错）→ `WebQTest-666`（78.4% 误答，1 跳截断后首位回到金标 `south america` 0.979）→ 错例档案四类统计（误答 36 / 漏答 11 / 避错 61 / 命中 42）→ 点击错例回到单题审计。
 
 ## 引用
 
