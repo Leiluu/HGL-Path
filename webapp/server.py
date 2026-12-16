@@ -20,7 +20,7 @@ from flask import Flask, jsonify, request, send_from_directory  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # webapp/ for audit.py
 
 from hglpath.calibrate import LogisticCalibrator  # noqa: E402
-from hglpath.data import load_webqsp  # noqa: E402
+from hglpath.data import load_packaged, load_webqsp  # noqa: E402
 from hglpath.llm import LLMClient  # noqa: E402
 from hglpath.pipeline import apply_calibration, run_search, score_answers  # noqa: E402
 from hglpath.prior import compute_relation_prior  # noqa: E402
@@ -35,10 +35,25 @@ CFG = {"max_hops": 2, "astar_budget": 600, "mcts_sims": 300, "top_k": 20,
 app = Flask(__name__, static_folder=os.path.join(ROOT, "webapp", "static"))
 STATE: Dict = {}
 
+DATA_DIR = os.environ.get("HGLPATH_DATA", os.path.join(ROOT, "data"))
+
+
+def _load_split(parquet_name: str, key: str):
+    """Full parquet split if present, otherwise the compact bundle shipped in the repo."""
+    path = os.path.join(DATA_DIR, parquet_name)
+    if os.path.exists(path):
+        return load_webqsp(path)
+    bundled = os.path.join(DATA_DIR, "webqsp_demo.json.gz")
+    if os.path.exists(bundled):
+        return load_packaged(bundled, key)
+    raise FileNotFoundError(
+        f"{parquet_name} not found in {DATA_DIR}; run python scripts/download_data.py first"
+    )
+
 
 def init_state() -> None:
-    test = load_webqsp(os.path.join(ROOT, "data", "webqsp_test0.parquet"))
-    val = load_webqsp(os.path.join(ROOT, "data", "webqsp_val.parquet"))
+    test = _load_split("webqsp_test0.parquet", "test")
+    val = _load_split("webqsp_val.parquet", "val")
     splits = json.load(open(os.path.join(ROOT, "cache", "splits.json"), encoding="utf-8"))
     client = LLMClient(cache_path=os.path.join(ROOT, "cache", "llm_expansions.jsonl"))
     memory_ids = set(splits["memory"])

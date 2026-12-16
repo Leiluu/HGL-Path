@@ -36,7 +36,7 @@ HGL-Path 是《人工智能》期末课程论文的配套系统实现。它在 W
 HGL-Path/
 ├── src/hglpath/           核心库
 │   ├── nlp.py             词项化：停用词/同义词/词干化/关系名去域前缀
-│   ├── data.py            WebQSP 读取（parquet）与三元组/路径结构
+│   ├── data.py            WebQSP 读取（parquet 或精简包）与三元组/路径结构
 │   ├── llm.py             Ollama 零样本引导、缓存读写、规则回退
 │   ├── prior.py           关系语义先验
 │   ├── search.py          Beam / A* / MCTS 与路径打分
@@ -55,7 +55,7 @@ HGL-Path/
 │   ├── audit.py           证据审计层：证据子图、反事实探针、错例档案（只读，不改动结果）
 │   └── static/index.html  单页前端“证据审计台”：判决与置信度仪、分层证据子图、候选表、证据账簿、反事实探针、先验三视图、错例档案
 ├── cache/                 splits.json 与 190 条 LLM 引导缓存（随仓库提供，可离线复现）
-├── data/                  运行 scripts/download_data.py 后生成（不随仓库提供）
+├── data/                  webqsp_demo.json.gz（随仓库附带的精简演示子图）；完整 parquet 由 scripts/download_data.py 下载（不入库）
 ├── results/               主结果、消融、预测记录、校准器参数、论文图
 └── demo/                  演示视频 demo.mp4（51 秒，1440×900，含步骤字幕）
 ```
@@ -69,10 +69,12 @@ HGL-Path/
 
 ## 快速开始
 
+> 只想运行演示：`pip install -r requirements.txt` 后直接跳到第 4 步。仓库已随 `data/webqsp_demo.json.gz` 附带演示所需的 150 题测试子图与 206 题检索记忆子图（约 18 MB），缺少 parquet 时服务自动回退到它，无需联网即可启动；完整 parquet 仅在复现全量实验时需要。
+
 ```bash
 pip install -r requirements.txt
 
-# 1) 数据（如果 data/ 下没有 parquet）
+# 1) 完整数据（仅复现实验需要；演示已有精简版可跳过）
 python scripts/download_data.py
 
 # 2) 引导缓存（仓库已自带 cache/，此步可跳过；如需重建且本地有 Ollama）

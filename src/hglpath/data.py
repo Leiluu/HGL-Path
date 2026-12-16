@@ -100,22 +100,40 @@ def _as_list(value) -> List[str]:
         return [str(value)]
 
 
-def load_webqsp(path: str) -> List[Example]:
-    """Load a WebQSP parquet split (``validation`` or ``test``)."""
-    df = pd.read_parquet(path)
+def _records_to_examples(records) -> List[Example]:
     examples: List[Example] = []
-    for _, row in df.iterrows():
-        triples = [(str(t[0]), str(t[1]), str(t[2])) for t in row["graph"]]
+    for row in records:
         examples.append(
             Example(
                 qid=str(row["id"]),
                 question=str(row["question"]),
-                answers=_as_list(row["answer"]),
-                topic_entities=_as_list(row["q_entity"]),
-                triples=triples,
+                answers=_as_list(row.get("answer")),
+                topic_entities=_as_list(row.get("q_entity")),
+                triples=[(str(t[0]), str(t[1]), str(t[2])) for t in row["graph"]],
             )
         )
     return examples
+
+
+def load_packaged(path: str, split: str) -> List[Example]:
+    """Load one split from the compact bundled demo file (``data/webqsp_demo.json.gz``).
+
+    The repository ships the 150 test questions and 206 retrieval-memory questions
+    (subgraphs only) so the demo runs offline without downloading the full parquet.
+    """
+    import gzip
+    import json
+
+    opener = gzip.open if path.endswith(".gz") else open
+    with opener(path, "rt", encoding="utf-8") as fh:
+        payload = json.load(fh)
+    return _records_to_examples(payload[split])
+
+
+def load_webqsp(path: str) -> List[Example]:
+    """Load a WebQSP parquet split (``validation`` or ``test``)."""
+    df = pd.read_parquet(path)
+    return _records_to_examples(df.to_dict("records"))
 
 
 def default_data_dir() -> str:
