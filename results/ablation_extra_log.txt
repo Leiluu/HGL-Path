@@ -1,0 +1,2 @@
+full_lex {'n': 150, 'hits1': 0.2067, 'mrr': 0.2576, 'pool_recall': 0.44, 'avg_expansions': 191.1, 'coverage': 0.3333, 'selective_acc': 0.4, 'hallucination_rate': 0.6, 'ece': 0.1524, 'brier': 0.1944, 'aurc': 0.653, 'avg_conf': 0.3444, 'method': 'full_lex'}
+full_noga {'n': 150, 'hits1': 0.3333, 'mrr': 0.427, 'pool_recall': 0.6933, 'avg_expansions': 210.6, 'coverage': 0.5333, 'selective_acc': 0.5, 'hallucination_rate': 0.5, 'ece': 0.2162, 'brier': 0.2318, 'aurc': 0.454, 'avg_conf': 0.5271, 'method': 'full_noga'}

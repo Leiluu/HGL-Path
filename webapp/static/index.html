@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HGL-Path · 知识图谱多跳推理演示系统</title>
+<style>
+  :root{
+    --bg:#0a1120; --panel:#111b2e; --panel-2:#0f1829; --line:#1f2c44;
+    --text:#e6edf7; --muted:#8ea0bd; --accent:#5eead4; --accent-2:#38bdf8;
+    --amber:#fbbf24; --rose:#fb7185; --violet:#a78bfa; --green:#34d399;
+    --mono:"Cascadia Code","Consolas","SFMono-Regular",monospace;
+    --sans:"Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:var(--sans); background:
+      radial-gradient(1100px 500px at 15% -10%, rgba(56,189,248,.12), transparent 60%),
+      radial-gradient(900px 500px at 95% 0%, rgba(94,234,212,.08), transparent 55%),
+      var(--bg);
+    color:var(--text); min-height:100vh; display:flex; flex-direction:column;
+  }
+  header{
+    display:flex; align-items:center; gap:14px; padding:14px 24px;
+    border-bottom:1px solid var(--line); background:rgba(10,17,32,.86); backdrop-filter:blur(8px);
+    position:sticky; top:0; z-index:10;
+  }
+  .brand{display:flex; align-items:center; gap:12px}
+  .logo{
+    width:38px; height:38px; border-radius:11px;
+    background:linear-gradient(135deg,#0d9488,#2563eb 70%); position:relative; flex:none;
+    box-shadow:0 0 0 1px rgba(94,234,212,.35), 0 8px 24px rgba(37,99,235,.35);
+  }
+  .logo i{position:absolute; width:8px; height:8px; border-radius:50%; background:#e6fffb; top:9px; left:9px; box-shadow:14px 8px 0 #fef3c7, 7px 16px 0 #bae6fd;}
+  .logo:after{content:""; position:absolute; inset:0; border-radius:inherit; border:1px solid rgba(255,255,255,.18);}
+  .brand h1{font-size:19px; margin:0; letter-spacing:.3px; font-weight:650}
+  .brand p{margin:2px 0 0; font-size:12px; color:var(--muted)}
+  .chips{margin-left:auto; display:flex; gap:8px; flex-wrap:wrap}
+  .chip{
+    font-size:12px; color:var(--muted); border:1px solid var(--line);
+    background:rgba(17,27,46,.75); border-radius:999px; padding:5px 11px; display:flex; gap:6px; align-items:center;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green); box-shadow:0 0 8px var(--green)}
+  main{
+    flex:1; display:grid; grid-template-columns:280px minmax(0,1fr) 340px; gap:16px;
+    padding:16px 20px 22px; max-width:1580px; width:100%; margin:0 auto;
+  }
+  .panel{
+    background:linear-gradient(180deg, rgba(18,29,49,.96), rgba(14,23,40,.96));
+    border:1px solid var(--line); border-radius:14px; overflow:hidden;
+  }
+  .panel h2{
+    font-size:12px; font-weight:600; color:var(--muted); letter-spacing:.12em; text-transform:uppercase;
+    margin:0; padding:12px 14px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:8px;
+  }
+  .panel h2 .tag{margin-left:auto; font-size:11px; letter-spacing:0; color:var(--accent); text-transform:none}
+  /* left */
+  .qlist{max-height:calc(100vh - 150px); overflow:auto; padding:8px}
+  .qitem{
+    padding:9px 10px; border-radius:9px; cursor:pointer; border:1px solid transparent;
+    margin-bottom:4px; transition:.15s; line-height:1.35;
+  }
+  .qitem:hover{background:rgba(56,189,248,.07)}
+  .qitem.active{background:rgba(94,234,212,.10); border-color:rgba(94,234,212,.35)}
+  .qitem .qt{font-size:13px; color:var(--text)}
+  .qitem .qd{font-size:11px; color:var(--muted); font-family:var(--mono); margin-top:2px}
+  /* center */
+  .center{display:flex; flex-direction:column; gap:16px; min-width:0}
+  .question{padding:16px 18px}
+  .qmeta{display:flex; align-items:center; gap:8px; margin-bottom:8px}
+  .badge{font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--muted); font-family:var(--mono)}
+  .qtext{font-size:20px; font-weight:600; line-height:1.45; margin:0}
+  .answer-row{display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:16px}
+  .answer{padding:16px 18px; position:relative; overflow:hidden}
+  .answer .lbl{font-size:12px; color:var(--muted); letter-spacing:.06em}
+  .answer .pred{font-size:27px; font-weight:700; margin:6px 0 4px; color:#f8fafc; word-break:break-word}
+  .answer .pred.unsure{color:var(--amber)}
+  .gold{font-size:12.5px; color:var(--muted)}
+  .gold b{color:var(--green); font-weight:600}
+  .conf-wrap{margin-top:14px}
+  .conf-head{display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:6px}
+  .conf-bar{height:9px; border-radius:999px; background:#0a1426; border:1px solid var(--line); overflow:hidden}
+  .conf-fill{height:100%; width:0; border-radius:999px; background:linear-gradient(90deg,#0ea5e9,#5eead4); transition:width .6s ease}
+  .conf-fill.low{background:linear-gradient(90deg,#f59e0b,#fb7185)}
+  .status{margin-top:10px; font-size:12.5px; display:flex; gap:6px; align-items:center; color:var(--accent)}
+  .status.warn{color:var(--amber)}
+  /* candidates */
+  .cand-head, .cand-row{display:grid; grid-template-columns:26px minmax(0,1.5fr) 74px 74px 60px; gap:8px; align-items:center; padding:7px 12px; font-size:12.5px}
+  .cand-head{color:var(--muted); font-size:11px; border-bottom:1px solid var(--line)}
+  .cand-row{cursor:pointer; border-bottom:1px dashed rgba(31,44,68,.7)}
+  .cand-row:hover{background:rgba(56,189,248,.06)}
+  .cand-row.sel{background:rgba(94,234,212,.09)}
+  .cand-row .ans{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .cand-row .rank{color:var(--muted); font-family:var(--mono)}
+  .pct{font-family:var(--mono); color:var(--accent)}
+  .mini{height:4px; border-radius:4px; background:#0a1426; overflow:hidden}
+  .mini i{display:block; height:100%; background:var(--accent)}
+  .hit-tag{font-size:10px; color:var(--green); border:1px solid rgba(52,211,153,.4); border-radius:999px; padding:0 6px; margin-left:6px}
+  /* path */
+  .pathbox{padding:12px 14px}
+  .path-card{border:1px solid var(--line); border-radius:11px; padding:10px 12px; margin-bottom:10px; background:rgba(9,16,30,.55)}
+  .path-card.best{border-color:rgba(94,234,212,.4); box-shadow:0 0 0 1px rgba(94,234,212,.12) inset}
+  .path-top{display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:11px; color:var(--muted)}
+  .src{font-family:var(--mono); padding:2px 7px; border-radius:6px; background:rgba(56,189,248,.15); color:#7dd3fc}
+  .src.ga{background:rgba(167,139,250,.16); color:#c4b5fd}
+  .src.mcts{background:rgba(251,191,36,.15); color:#fcd34d}
+  .src.astar{background:rgba(56,189,248,.15); color:#7dd3fc}
+  .chain{display:flex; flex-wrap:wrap; align-items:center; gap:6px; row-gap:8px}
+  .node{
+    padding:5px 9px; border-radius:8px; font-size:12.5px; background:#0e1a30; border:1px solid #243653; color:#dbeafe; max-width:230px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .node.answer{border-color:rgba(52,211,153,.55); color:#bbf7d0; background:rgba(16,185,129,.10)}
+  .node.topic{border-color:rgba(56,189,248,.5); color:#bae6fd}
+  .rel{
+    padding:4px 8px; border-radius:7px; font-size:11px; font-family:var(--mono); color:var(--amber);
+    background:rgba(251,191,36,.08); border:1px dashed rgba(251,191,36,.35);
+  }
+  .arrow{color:#3b4f72; font-size:12px}
+  /* right */
+  .side{display:flex; flex-direction:column; gap:16px; min-width:0}
+  .pad{padding:12px 14px}
+  .kv{display:flex; justify-content:space-between; gap:10px; padding:5px 0; font-size:12.5px; border-bottom:1px dashed rgba(31,44,68,.7)}
+  .kv:last-child{border-bottom:none}
+  .kv span:first-child{color:var(--muted)}
+  .kv span:last-child{font-family:var(--mono); color:#cfe0f5}
+  .taglist{display:flex; flex-wrap:wrap; gap:6px}
+  .rtag{font-size:11px; font-family:var(--mono); padding:4px 8px; border-radius:7px; background:rgba(56,189,248,.10); border:1px solid rgba(56,189,248,.25); color:#bae6fd}
+  .rbar{display:grid; grid-template-columns:minmax(0,1fr) 50px; gap:8px; align-items:center; margin:7px 0; font-size:11.5px; font-family:var(--mono)}
+  .rbar .name{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#c7d2e5}
+  .rbar .track{grid-column:1/3; height:5px; background:#0a1426; border-radius:4px; overflow:hidden; margin-top:-3px}
+  .rbar .track i{display:block; height:100%; background:linear-gradient(90deg,#0284c7,#5eead4)}
+  .feat{display:grid; grid-template-columns:128px minmax(0,1fr) 48px; gap:8px; align-items:center; font-size:11.5px; margin:6px 0; color:var(--muted)}
+  .feat .track{height:5px; background:#0a1426; border-radius:4px; overflow:hidden}
+  .feat .track i{display:block; height:100%; background:linear-gradient(90deg,#a78bfa,#38bdf8)}
+  .feat b{font-family:var(--mono); color:#dbeafe; font-weight:500; text-align:right}
+  .hint{font-size:11.5px; color:var(--muted); line-height:1.5; padding:0 14px 12px}
+  footer{padding:10px 24px 18px; color:#5d7091; font-size:11.5px; text-align:center}
+  ::-webkit-scrollbar{width:8px; height:8px}
+  ::-webkit-scrollbar-thumb{background:#1f2c44; border-radius:8px}
+  @media (max-width:1180px){ main{grid-template-columns:1fr} .qlist{max-height:220px} .answer-row{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo"><i></i></div>
+    <div>
+      <h1>HGL-Path <span style="font-weight:400;color:var(--muted);font-size:13px">· 知识图谱多跳推理演示</span></h1>
+      <p>启发式搜索 A* / MCTS &nbsp;×&nbsp; 遗传算法路径优化 &nbsp;×&nbsp; 大模型语义引导 &nbsp;×&nbsp; 小样本校准与对比检索</p>
+    </div>
+  </div>
+  <div class="chips">
+    <div class="chip"><span class="dot"></span>本地大模型已缓存</div>
+    <div class="chip">数据集 WebQSP 子图</div>
+    <div class="chip">Hits@1 / ECE / 拒答</div>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>问题样例 <span class="tag" id="qcount"></span></h2>
+    <div class="qlist" id="qlist"></div>
+  </section>
+
+  <section class="center">
+    <div class="panel question">
+      <div class="qmeta"><span class="badge" id="qid">—</span><span class="badge">多跳知识图谱问答</span></div>
+      <p class="qtext" id="qtext">加载中…</p>
+    </div>
+
+    <div class="answer-row">
+      <div class="panel answer">
+        <div class="lbl">模型答案</div>
+        <div class="pred" id="pred">—</div>
+        <div class="gold" id="gold"></div>
+        <div class="conf-wrap">
+          <div class="conf-head"><span>校准置信度 P(correct)</span><span id="confval">—</span></div>
+          <div class="conf-bar"><div class="conf-fill" id="conffill"></div></div>
+        </div>
+        <div class="status" id="status"></div>
+      </div>
+      <div class="panel" style="display:flex;flex-direction:column">
+        <h2 style="border-bottom:1px solid var(--line)">候选答案排序 <span class="tag">点击查看证据</span></h2>
+        <div style="padding:6px 4px 8px">
+          <div class="cand-head"><span>#</span><span>答案</span><span>校准置信度</span><span>原始分数</span><span>支持路径</span></div>
+          <div id="cands"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>支撑路径（知识图谱证据） <span class="tag" id="pathof">—</span></h2>
+      <div class="pathbox" id="paths"></div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="panel">
+      <h2>大模型语义引导 <span class="tag">1 次调用</span></h2>
+      <div class="pad">
+        <div class="kv"><span>答案类型</span><span id="atype">—</span></div>
+        <div class="kv"><span>估计跳数</span><span id="ahops">—</span></div>
+        <div class="kv"><span>关系短语假设</span><span id="arels">—</span></div>
+        <div class="taglist" id="reltags" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>搜索与优化轨迹</h2>
+      <div class="pad">
+        <div class="kv"><span>候选关系数</span><span id="srels">—</span></div>
+        <div class="kv"><span>候选路径数</span><span id="spaths">—</span></div>
+        <div class="kv"><span>A* + MCTS 扩展数</span><span id="sexp">—</span></div>
+        <div class="kv"><span>遗传算法解码次数</span><span id="sga">—</span></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>关系语义先验 Top-6</h2>
+      <div class="pad" id="relbars"></div>
+    </div>
+    <div class="panel">
+      <h2>Top-1 答案特征</h2>
+      <div class="pad" id="feats"></div>
+      <div class="hint">特征由搜索证据、类型一致性、度数先验、对比检索与遗传优化共同构成，经 40 道少样本逻辑回归校准后输出置信度。</div>
+    </div>
+  </aside>
+</main>
+<footer>华南农业大学 数学与信息学院（软件学院） · 2026 秋《人工智能》期末课程报告配套演示系统 · 数据来源：WebQSP (RoG) 子图</footer>
+
+<script>
+const state = { items: [], current: null, data: null, selected: 0 };
+const FEAT_LABELS = {
+  best_prior:"最优路径先验", top3_prior:"Top-3 路径先验", llm_path:"LLM 关系匹配", lex_path:"词法匹配",
+  hop_consist:"跳数一致性", type_match:"类型一致性", deg_specificity:"节点特异性", log_support:"多路径支持",
+  one_hop:"单跳路径", path_len:"路径长度", ret_pos:"检索正证据", ret_neg:"检索负证据",
+  ret_contrast:"对比检索净分", ga_support:"遗传优化支持", max_rel_prior:"最大关系先验", label_like:"可读标签"
+};
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function fmtPct(x){ return (100*Number(x||0)).toFixed(1)+"%"; }
+
+async function loadList(){
+  const r = await fetch("/api/questions"); const j = await r.json();
+  state.items = j.items; document.getElementById("qcount").textContent = j.items.length + " 题";
+  const box = document.getElementById("qlist");
+  box.innerHTML = state.items.map((it,i)=>`<div class="qitem" data-i="${i}"><div class="qt">${esc(it.question)}</div><div class="qd">${esc(it.qid)}</div></div>`).join("");
+  box.querySelectorAll(".qitem").forEach(el=>el.onclick=()=>selectQuestion(Number(el.dataset.i)));
+  if(state.items.length) selectQuestion(0);
+}
+async function selectQuestion(i){
+  document.querySelectorAll(".qitem").forEach((el,k)=>el.classList.toggle("active", k===i));
+  const it = state.items[i]; state.current = it; state.selected = 0;
+  document.getElementById("qid").textContent = it.qid;
+  document.getElementById("qtext").textContent = it.question;
+  document.getElementById("pred").textContent = "推理中…";
+  document.getElementById("paths").innerHTML = '<div class="hint" style="padding:4px 2px">正在执行 A*/MCTS 搜索与遗传优化…</div>';
+  const r = await fetch("/api/reason",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({qid:it.qid})});
+  state.data = await r.json(); render();
+}
+function render(){
+  const d = state.data; if(!d || d.error) return;
+  const g = d.guidance, st = d.stats;
+  const cands = d.candidates || []; const top = cands[state.selected] || cands[0];
+  const prob = top ? (top.calibrated ?? top.raw_score) : 0;
+  const abstain = prob < d.abstain_threshold;
+  document.getElementById("pred").textContent = top ? top.answer : "—";
+  document.getElementById("pred").className = "pred" + (abstain ? " unsure" : "");
+  const inGold = top && d.gold.some(a=>a.toLowerCase()===top.answer.toLowerCase());
+  document.getElementById("gold").innerHTML = "标准答案：<b>" + d.gold.map(esc).join(" / ") + "</b>" + (inGold ? '<span class="hit-tag">命中</span>' : "");
+  document.getElementById("confval").textContent = fmtPct(prob);
+  const fill = document.getElementById("conffill");
+  fill.style.width = Math.max(3, 100*prob) + "%"; fill.className = "conf-fill" + (abstain ? " low" : "");
+  const stEl = document.getElementById("status");
+  if(abstain){ stEl.className="status warn"; stEl.textContent = "⚠ 置信度低于阈值 0.50：系统拒答（抑制高置信幻觉）"; }
+  else { stEl.className="status"; stEl.textContent = "✓ 已采信该答案，并附上可核验的知识图谱路径证据"; }
+
+  document.getElementById("cands").innerHTML = cands.map((c,i)=>{
+    const p = c.calibrated ?? c.raw_score;
+    const hit = d.gold.some(a=>a.toLowerCase()===c.answer.toLowerCase());
+    return `<div class="cand-row ${i===state.selected?'sel':''}" data-i="${i}">
+      <span class="rank">${i+1}</span>
+      <span class="ans" title="${esc(c.answer)}">${esc(c.answer)}${hit?'<span class="hit-tag">✓</span>':''}</span>
+      <span><div class="pct">${fmtPct(p)}</div><div class="mini"><i style="width:${Math.max(3,100*p)}%"></i></div></span>
+      <span class="pct" style="color:var(--muted)">${Number(c.raw_score).toFixed(3)}</span>
+      <span class="pct" style="color:var(--muted)">${c.paths.length}</span>
+    </div>`;
+  }).join("");
+  document.querySelectorAll(".cand-row").forEach(el=>el.onclick=()=>{ state.selected = Number(el.dataset.i); render(); });
+
+  // paths of top
+  const label = top ? top.answer : "—";
+  document.getElementById("pathof").textContent = "Top-" + (state.selected+1) + " · " + label;
+  document.getElementById("paths").innerHTML = (top && top.paths.length) ? top.paths.map((p,idx)=>{
+    const chain = [];
+    p.nodes.forEach((n,k)=>{
+      const cls = k===0 ? "node topic" : (k===p.nodes.length-1 ? "node answer" : "node");
+      chain.push(`<span class="${cls}" title="${esc(n)}">${esc(n)}</span>`);
+      if(k < p.rels.length){ chain.push(`<span class="rel">${esc(p.rels[k])}</span><span class="arrow">→</span>`); }
+    });
+    return `<div class="path-card ${idx===0?'best':''}">
+      <div class="path-top"><span class="src ${p.source}">${p.source}</span><span>路径先验 ${Number(p.prior).toFixed(3)}</span><span>${p.rels.length} 跳</span>${idx===0?'<span style="color:var(--accent)">最优证据</span>':''}</div>
+      <div class="chain">${chain.join("")}</div>
+    </div>`;
+  }).join("") : '<div class="hint" style="padding:4px 2px">该候选没有可展示的路径。</div>';
+
+  document.getElementById("atype").textContent = g.answer_type;
+  document.getElementById("ahops").textContent = g.hops + " 跳";
+  document.getElementById("arels").textContent = (g.rels||[]).length + " 条";
+  document.getElementById("reltags").innerHTML = (g.rels||[]).map(r=>`<span class="rtag">${esc(r)}</span>`).join("");
+  document.getElementById("srels").textContent = st.relations;
+  document.getElementById("spaths").textContent = st.paths;
+  document.getElementById("sexp").textContent = st.expansions;
+  document.getElementById("sga").textContent = st.ga_decode_calls;
+
+  const rels = d.top_relations || []; const mx = Math.max(...rels.map(r=>r.prior), 0.001);
+  document.getElementById("relbars").innerHTML = rels.map(r=>`<div class="rbar"><span class="name" title="${esc(r.relation)}">${esc(r.relation)}</span><span style="text-align:right;color:var(--accent)">${Number(r.prior).toFixed(2)}</span><div class="track"><i style="width:${Math.max(4,100*r.prior/mx)}%"></i></div></div>`).join("");
+
+  if(top){
+    const feat = top.features; const keys = ["best_prior","llm_path","lex_path","type_match","hop_consist","deg_specificity","log_support","ret_contrast","ga_support","label_like"];
+    document.getElementById("feats").innerHTML = keys.map(k=>{
+      let v = Number(feat[k]||0); let w = Math.max(0, Math.min(1, v));
+      if(k==="ret_contrast") w = Math.max(0, Math.min(1, (v+1)/2));
+      return `<div class="feat"><span>${FEAT_LABELS[k]||k}</span><div class="track"><i style="width:${Math.max(3,100*w)}%"></i></div><b>${v.toFixed(2)}</b></div>`;
+    }).join("");
+  }
+}
+loadList();
+</script>
+</body>
+</html>

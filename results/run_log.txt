@@ -1,0 +1,37 @@
+[info] test=150 cal=40 memory=206
+[info] retrieval memory built: 206 entries in 17.2s
+[info] calibrators fitted on 597 rows (60 positive) in 38.0s
+[info] evaluated 10/150 questions (50s)
+[info] evaluated 20/150 questions (61s)
+[info] evaluated 30/150 questions (77s)
+[info] evaluated 40/150 questions (90s)
+[info] evaluated 50/150 questions (102s)
+[info] evaluated 60/150 questions (116s)
+[info] evaluated 70/150 questions (131s)
+[info] evaluated 80/150 questions (146s)
+[info] evaluated 90/150 questions (162s)
+[info] evaluated 100/150 questions (171s)
+[info] evaluated 110/150 questions (181s)
+[info] evaluated 120/150 questions (196s)
+[info] evaluated 130/150 questions (211s)
+[info] evaluated 140/150 questions (224s)
+[info] evaluated 150/150 questions (233s)
+
+=== MAIN ===
+{'method': 'beam_lex', 'n': 150, 'hits1': 0.1467, 'mrr': 0.1852, 'pool_recall': 0.3, 'avg_expansions': 96.5, 'coverage': 0.5133, 'selective_acc': 0.2727, 'hallucination_rate': 0.7273, 'ece': 0.3587, 'brier': 0.2745, 'aurc': 0.7424, 'avg_conf': 0.5054}
+{'method': 'astar_lex', 'n': 150, 'hits1': 0.1867, 'mrr': 0.226, 'pool_recall': 0.3467, 'avg_expansions': 87.8, 'coverage': 0.6467, 'selective_acc': 0.268, 'hallucination_rate': 0.732, 'ece': 0.3726, 'brier': 0.3047, 'aurc': 0.6768, 'avg_conf': 0.5592}
+{'method': 'mcts_lex', 'n': 150, 'hits1': 0.1533, 'mrr': 0.1938, 'pool_recall': 0.3867, 'avg_expansions': 103.3, 'coverage': 0.5467, 'selective_acc': 0.2683, 'hallucination_rate': 0.7317, 'ece': 0.3725, 'brier': 0.2831, 'aurc': 0.7209, 'avg_conf': 0.5258}
+{'method': 'hybrid_ga_lex', 'n': 150, 'hits1': 0.1667, 'mrr': 0.2116, 'pool_recall': 0.42, 'avg_expansions': 191.1, 'coverage': 0.6733, 'selective_acc': 0.2376, 'hallucination_rate': 0.7624, 'ece': 0.4129, 'brier': 0.3233, 'aurc': 0.7166, 'avg_conf': 0.5796}
+{'method': 'hybrid_llm', 'n': 150, 'hits1': 0.2933, 'mrr': 0.3889, 'pool_recall': 0.6867, 'avg_expansions': 210.6, 'coverage': 0.9667, 'selective_acc': 0.3034, 'hallucination_rate': 0.6966, 'ece': 0.4284, 'brier': 0.3687, 'aurc': 0.57, 'avg_conf': 0.7217}
+{'method': 'hybrid_ga_llm', 'n': 150, 'hits1': 0.3067, 'mrr': 0.3965, 'pool_recall': 0.7067, 'avg_expansions': 210.6, 'coverage': 0.9667, 'selective_acc': 0.3172, 'hallucination_rate': 0.6828, 'ece': 0.4226, 'brier': 0.3729, 'aurc': 0.5644, 'avg_conf': 0.7292}
+{'method': 'full_raw', 'n': 150, 'hits1': 0.3533, 'mrr': 0.4437, 'pool_recall': 0.7133, 'avg_expansions': 210.6, 'coverage': 0.9667, 'selective_acc': 0.3655, 'hallucination_rate': 0.6345, 'ece': 0.3945, 'brier': 0.3635, 'aurc': 0.4892, 'avg_conf': 0.7478}
+{'method': 'full', 'n': 150, 'hits1': 0.3533, 'mrr': 0.4437, 'pool_recall': 0.7133, 'avg_expansions': 210.6, 'coverage': 0.52, 'selective_acc': 0.5385, 'hallucination_rate': 0.4615, 'ece': 0.1645, 'brier': 0.2066, 'aurc': 0.4253, 'avg_conf': 0.4982}
+
+=== ABLATION ===
+{'method': 'hybrid_llm', 'n': 150, 'hits1': 0.2933, 'mrr': 0.3889, 'pool_recall': 0.6867, 'avg_expansions': 210.6, 'coverage': 0.9667, 'selective_acc': 0.3034, 'hallucination_rate': 0.6966, 'ece': 0.4284, 'brier': 0.3687, 'aurc': 0.57, 'avg_conf': 0.7217}
+{'method': 'hybrid_ga_llm', 'n': 150, 'hits1': 0.3067, 'mrr': 0.3965, 'pool_recall': 0.7067, 'avg_expansions': 210.6, 'coverage': 0.9667, 'selective_acc': 0.3172, 'hallucination_rate': 0.6828, 'ece': 0.4226, 'brier': 0.3729, 'aurc': 0.5644, 'avg_conf': 0.7292}
+{'method': 'full_no_ret', 'n': 150, 'hits1': 0.3067, 'mrr': 0.3965, 'pool_recall': 0.7067, 'avg_expansions': 210.6, 'coverage': 0.4267, 'selective_acc': 0.4531, 'hallucination_rate': 0.5469, 'ece': 0.1885, 'brier': 0.224, 'aurc': 0.5316, 'avg_conf': 0.466}
+{'method': 'full_raw', 'n': 150, 'hits1': 0.3533, 'mrr': 0.4437, 'pool_recall': 0.7133, 'avg_expansions': 210.6, 'coverage': 0.9667, 'selective_acc': 0.3655, 'hallucination_rate': 0.6345, 'ece': 0.3945, 'brier': 0.3635, 'aurc': 0.4892, 'avg_conf': 0.7478}
+{'method': 'full', 'n': 150, 'hits1': 0.3533, 'mrr': 0.4437, 'pool_recall': 0.7133, 'avg_expansions': 210.6, 'coverage': 0.52, 'selective_acc': 0.5385, 'hallucination_rate': 0.4615, 'ece': 0.1645, 'brier': 0.2066, 'aurc': 0.4253, 'avg_conf': 0.4982}
+
+[done] results written to results/

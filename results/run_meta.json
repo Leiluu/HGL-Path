@@ -1,0 +1,53 @@
+{
+ "n_test": 150,
+ "n_cal": 40,
+ "n_memory": 206,
+ "feature_names": [
+  "best_prior",
+  "top3_prior",
+  "llm_path",
+  "lex_path",
+  "hop_consist",
+  "type_match",
+  "deg_specificity",
+  "log_support",
+  "one_hop",
+  "path_len",
+  "ret_pos",
+  "ret_neg",
+  "ret_contrast",
+  "ga_support",
+  "max_rel_prior",
+  "label_like"
+ ],
+ "config": {
+  "max_hops": 2,
+  "astar_budget": 600,
+  "mcts_sims": 300,
+  "beam_width": 8,
+  "top_k": 20,
+  "pool_size": 40,
+  "ga_pop": 24,
+  "ga_gens": 12,
+  "seed": 0
+ },
+ "calibrator_full_weights": {
+  "best_prior": 1.161,
+  "top3_prior": -0.166,
+  "llm_path": 1.215,
+  "lex_path": 0.566,
+  "hop_consist": -0.312,
+  "type_match": 0.169,
+  "deg_specificity": -0.348,
+  "log_support": 0.012,
+  "one_hop": 0.096,
+  "path_len": -0.096,
+  "ret_pos": 0.477,
+  "ret_neg": -0.175,
+  "ret_contrast": 0.738,
+  "ga_support": -0.555,
+  "max_rel_prior": -0.936,
+  "label_like": 1.082
+ },
+ "calibrator_full_bias": -1.516
+}

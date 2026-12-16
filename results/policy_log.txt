@@ -1,0 +1,2 @@
+A hits1 0.3 cov 0.7 selacc 0.3714 ece 0.3761 brier 0.3359 aurc 0.4938 avgconf 0.668
+B hits1 0.3533 cov 0.52 selacc 0.5385 ece 0.1645 brier 0.2066 aurc 0.4253 avgconf 0.4982
