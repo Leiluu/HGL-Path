@@ -48,7 +48,7 @@ HGL-Path/
 ├── cache/                 splits.json 与 190 条 LLM 引导缓存（随仓库提供，可离线复现）
 ├── data/                  运行 scripts/download_data.py 后生成（不随仓库提供）
 ├── results/               主结果、消融、预测记录、校准器参数、论文图
-└── demo/                  演示视频 demo.mp4（43 秒，1440×900）
+└── demo/                  演示视频 demo.mp4（47 秒，1440×900，含步骤字幕）
 ```
 
 ## 环境
@@ -100,7 +100,7 @@ python webapp/server.py --port 8000
 
 - 运行 `python webapp/server.py --port 8000`，访问 `http://127.0.0.1:8000`。
 - 页面内置 24 道示例题（默认含 `WebQTest-154`：*what instruments did louis armstrong play* → `cornet`，校准置信度 60.9%）。
-- 演示视频见 `demo/demo.mp4`（43 秒）：依次展示默认题 `WebQTest-154`（命中，置信度 60.9%，切换候选查看各自的支撑路径）、`WebQTest-801`（埃及政体，87.1%）、`WebQTest-655`（邮编题，置信度 3.9% 触发拒答）、`WebQTest-666`（置信度 78.4% 但答案错误，用于说明可解释不等于可靠），最后回到首题并滚动到 Top-1 特征面板。
+- 演示视频见 `demo/demo.mp4`（47 秒，内嵌中文步骤字幕）：依次展示默认题 `WebQTest-154`（命中，置信度 60.9%，切换候选查看各自的支撑路径）、`WebQTest-801`（埃及政体，87.1%）、`WebQTest-655`（邮编题，置信度 3.9% 触发拒答）、`WebQTest-666`（置信度 78.4% 但答案错误，用于说明可解释不等于可靠），最后回到首题并滚动到 Top-1 特征面板。
 
 ## 引用
 
